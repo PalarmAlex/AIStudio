@@ -61,73 +61,73 @@ namespace AIStudio.Common.Adapters
   internal sealed class TemplateCatalogFileDto
   {
     [JsonProperty("schemaVersion")]
-    public string schemaVersion;
+    public string SchemaVersion { get; set; }
 
     [JsonProperty("nextFolderId")]
-    public int nextFolderId;
+    public int NextFolderId { get; set; }
 
     [JsonProperty("folders")]
-    public List<TemplateFolderDto> folders;
+    public List<TemplateFolderDto> Folders { get; set; }
 
     [JsonProperty("templates")]
-    public List<TemplateEntryDto> templates;
+    public List<TemplateEntryDto> Templates { get; set; }
   }
 
   /// <summary>DTO папки каталога шаблонов (в студии не используется, нужен для совместимости формата).</summary>
   internal sealed class TemplateFolderDto
   {
     [JsonProperty("id")]
-    public int id;
+    public int Id { get; set; }
 
     [JsonProperty("parentId")]
-    public int parentId;
+    public int ParentId { get; set; }
 
     [JsonProperty("name")]
-    public string name;
+    public string Name { get; set; }
 
     [JsonProperty("description")]
-    public string description;
+    public string Description { get; set; }
 
     [JsonProperty("sortOrder")]
-    public int sortOrder;
+    public int SortOrder { get; set; }
   }
 
   /// <summary>DTO записи шаблона.</summary>
   internal sealed class TemplateEntryDto
   {
     [JsonProperty("templateId")]
-    public string templateId;
+    public string TemplateId { get; set; }
 
     [JsonProperty("folderId")]
-    public int folderId;
+    public int FolderId { get; set; }
 
     [JsonProperty("displayName")]
-    public string displayName;
+    public string DisplayName { get; set; }
 
     [JsonProperty("description")]
-    public string description;
+    public string Description { get; set; }
 
     [JsonProperty("documentType")]
-    public string documentType;
+    public string DocumentType { get; set; }
 
     [JsonProperty("templateFile")]
-    public string templateFile;
+    public string TemplateFile { get; set; }
 
     [JsonProperty("parameters")]
-    public List<TemplateParamDto> parameters;
+    public List<TemplateParamDto> Parameters { get; set; }
   }
 
   /// <summary>DTO параметра шаблона.</summary>
   internal sealed class TemplateParamDto
   {
     [JsonProperty("name")]
-    public string name;
+    public string Name { get; set; }
 
     [JsonProperty("type")]
-    public string type;
+    public string Type { get; set; }
 
     [JsonProperty("defaultValue")]
-    public string defaultValue;
+    public string DefaultValue { get; set; }
   }
 
   /// <summary>
@@ -181,31 +181,31 @@ namespace AIStudio.Common.Adapters
         return result;
       }
 
-      if (dto?.templates == null)
+      if (dto?.Templates == null)
         return result;
 
-      foreach (TemplateEntryDto t in dto.templates)
+      foreach (TemplateEntryDto t in dto.Templates)
       {
-        if (t == null || string.IsNullOrWhiteSpace(t.templateId))
+        if (t == null || string.IsNullOrWhiteSpace(t.TemplateId))
           continue;
         var entry = new TemplateCatalogEntry
         {
-          TemplateId = t.templateId.Trim(),
-          DisplayName = (t.displayName ?? string.Empty).Trim(),
-          Description = (t.description ?? string.Empty).Trim(),
-          DocumentType = (t.documentType ?? string.Empty).Trim().ToLowerInvariant()
+          TemplateId = t.TemplateId.Trim(),
+          DisplayName = (t.DisplayName ?? string.Empty).Trim(),
+          Description = (t.Description ?? string.Empty).Trim(),
+          DocumentType = (t.DocumentType ?? string.Empty).Trim().ToLowerInvariant()
         };
-        if (t.parameters != null)
+        if (t.Parameters != null)
         {
-          foreach (TemplateParamDto p in t.parameters)
+          foreach (TemplateParamDto p in t.Parameters)
           {
-            if (p == null || string.IsNullOrWhiteSpace(p.name))
+            if (p == null || string.IsNullOrWhiteSpace(p.Name))
               continue;
             entry.Parameters.Add(new TemplateCatalogParameter
             {
-              Name = p.name.Trim(),
-              Type = NormalizeParameterType(p.type),
-              DefaultValue = p.defaultValue ?? string.Empty
+              Name = p.Name.Trim(),
+              Type = NormalizeParameterType(p.Type),
+              DefaultValue = p.DefaultValue ?? string.Empty
             });
           }
         }
