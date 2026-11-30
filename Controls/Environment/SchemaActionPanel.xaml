@@ -78,6 +78,9 @@
                           <DataTrigger Binding="{Binding IsMacroFileField}" Value="True">
                             <Setter Property="Grid.ColumnSpan" Value="1"/>
                           </DataTrigger>
+                          <DataTrigger Binding="{Binding IsTemplateIdField}" Value="True">
+                            <Setter Property="Grid.ColumnSpan" Value="1"/>
+                          </DataTrigger>
                         </Style.Triggers>
                       </Style>
                     </TextBox.Style>
@@ -120,6 +123,14 @@
                           ToolTip="Выбрать файл макроса SolidWorks (.swp / .dll)"
                           Visibility="{Binding IsMacroFileField, Converter={StaticResource BoolToVisibilityConverter}}"
                           Click="BrowseMacroFile_Click"
+                          Tag="{Binding}"/>
+                  <Button Grid.Column="2"
+                          Content="Шаблон…"
+                          Padding="8,3"
+                          HorizontalAlignment="Stretch"
+                          ToolTip="Выбрать шаблон из каталога Velum (document-templates.json); параметры шаблона появятся ниже"
+                          Visibility="{Binding IsTemplateIdField, Converter={StaticResource BoolToVisibilityConverter}}"
+                          Click="PickTemplateId_Click"
                           Tag="{Binding}"/>
                 </Grid>
               </DataTemplate>

@@ -105,6 +105,7 @@
     <Compile Include="Common\Adapters\AdapterSdkRuntime.cs" />
     <Compile Include="Common\Adapters\AdapterSchemaLoader.cs" />
     <Compile Include="Common\Adapters\RecipeTemplateTokenNormalizer.cs" />
+    <Compile Include="Common\Adapters\TemplateCatalogLoader.cs" />
     <Compile Include="Common\Adapters\AdapterSchemaModels.cs" />
     <Compile Include="Common\Adapters\AdapterSelectionItem.cs" />
     <Compile Include="Common\Adapters\EnvironmentPackageSelectionItem.cs" />

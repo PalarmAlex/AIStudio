@@ -31,5 +31,11 @@ namespace AIStudio.Controls.Environment
       if (sender is FrameworkElement element && element.Tag is SchemaParamRow row)
         Vm?.BrowseMacroFile(Window.GetWindow(this), row);
     }
+
+    private void PickTemplateId_Click(object sender, RoutedEventArgs e)
+    {
+      if (sender is FrameworkElement)
+        Vm?.PickTemplateId(Window.GetWindow(this));
+    }
   }
 }

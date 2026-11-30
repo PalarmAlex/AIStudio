@@ -8,6 +8,10 @@ namespace AIStudio.Common.Adapters
     public const string TemplatePlaceholder = "template_placeholder";
     public const string PropertyName = "property_name";
     public const string MacroFile = "macro_file";
+    /// <summary>Аргумент — идентификатор шаблона из каталога Velum (TemplateCatalogLoader).</summary>
+    public const string TemplateId = "template_id";
+    /// <summary>Аргумент вида param.&lt;имя&gt; — параметр выбранного шаблона Velum.</summary>
+    public const string TemplateParam = "template_param";
   }
 
   /// <summary>Допустимое значение enum-параметра schema (ключ + опциональная подпись).</summary>
@@ -32,6 +36,8 @@ namespace AIStudio.Common.Adapters
     public string DefaultValue { get; set; }
     /// <summary>Опционально: template_placeholder, property_name (см. recipe-template-catalog.json).</summary>
     public string EditorHint { get; set; }
+    /// <summary>Для editorHint=template_param: имя параметра шаблона Velum (ключ — param.&lt;имя&gt;).</summary>
+    public string ParamName { get; set; }
     public IList<AdapterSchemaArgValueOption> Values { get; set; }
   }
 

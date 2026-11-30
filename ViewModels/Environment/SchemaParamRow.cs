@@ -85,6 +85,23 @@ namespace AIStudio.ViewModels.SymbiontEnv
     public bool IsMacroFileField =>
         string.Equals(EditorHint, AdapterSchemaEditorHints.MacroFile, System.StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Поле выбора идентификатора шаблона Velum (editorHint = template_id).</summary>
+    public bool IsTemplateIdField =>
+        string.Equals(EditorHint, AdapterSchemaEditorHints.TemplateId, System.StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Поле параметра шаблона Velum (editorHint = template_param).</summary>
+    public bool IsTemplateParamField =>
+        string.Equals(EditorHint, AdapterSchemaEditorHints.TemplateParam, System.StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Список шаблонов для combobox (только для IsTemplateIdField).</summary>
+    public IList<TemplateCatalogEntry> TemplateCatalog { get; set; }
+
+    /// <summary>Имя параметра шаблона Velum (для IsTemplateParamField).</summary>
+    public string TemplateParamName { get; set; }
+
+    /// <summary>Тип значения параметра шаблона (number/text) — для валидации.</summary>
+    public string TemplateParamType { get; set; }
+
     public event PropertyChangedEventHandler PropertyChanged;
 
     internal void OnPropertyChanged([CallerMemberName] string propertyName = null)

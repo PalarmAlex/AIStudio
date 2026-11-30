@@ -24,6 +24,12 @@ namespace AIStudio.ViewModels.SymbiontEnv
     private bool _suppressSideEffects;
     private readonly List<SchemaCatalogItemRow> _allCatalogItems = new List<SchemaCatalogItemRow>();
 
+    /// <summary>Каталог шаблонов Velum (загружается лениво при выборе copy_template).</summary>
+    private IList<TemplateCatalogEntry> _templateCatalog;
+
+    /// <summary>Префикс динамических аргументов-параметров шаблона.</summary>
+    internal const string TemplateParamArgPrefix = "param.";
+
     public SchemaActionEditorViewModel(AdapterEnvironmentSchema schema)
     {
       _schema = schema ?? new AdapterEnvironmentSchema();
@@ -156,7 +162,7 @@ namespace AIStudio.ViewModels.SymbiontEnv
           continue;
         if (row.Required && string.IsNullOrWhiteSpace(row.Value))
         {
-          error = "Заполните поле \"" + (row.Label ?? row.Key) + "\".";
+          error = "Заполните поле " + (row.Label ?? row.Key) + ".";
           ValidationError = error;
           return false;
         }
@@ -165,6 +171,17 @@ namespace AIStudio.ViewModels.SymbiontEnv
           string trimmed = row.Value.Trim();
           if (row.IsTemplateField)
             trimmed = RecipeTemplateTokenNormalizer.NormalizeForSolidWorks(trimmed);
+          // Валидация number-параметров
+          if (row.IsTemplateParamField && string.Equals(row.TemplateParamType, "number", StringComparison.OrdinalIgnoreCase))
+          {
+            double d;
+            if (!double.TryParse(trimmed, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d))
+            {
+              error = "Параметр \"" + (row.Label ?? row.Key) + "\": ожидается число (тип number).";
+              ValidationError = error;
+              return false;
+            }
+          }
           values[row.Key] = trimmed;
         }
       }
@@ -290,6 +307,156 @@ namespace AIStudio.ViewModels.SymbiontEnv
       }
     }
 
+    /// <summary>Пользователь выбрал шаблон в диалоге — подставляем template_id и param.*.</summary>
+    public void OnTemplateSelected(string templateId)
+    {
+      if (string.IsNullOrWhiteSpace(templateId))
+        return;
+
+      TemplateCatalogEntry selected = TemplateCatalogLoader.FindById(GetOrLoadCatalog(), templateId);
+      if (selected == null)
+        return;
+
+      // Обновляем строку template_id
+      foreach (SchemaParamRow row in Parameters)
+      {
+        if (row.IsTemplateIdField && string.Equals(row.Key, "template_id", StringComparison.OrdinalIgnoreCase))
+        {
+          row.Value = templateId;
+          break;
+        }
+      }
+
+      // Обновляем/добавляем param.* строки с дефолтами из каталога
+      UpdateParamRows(selected);
+      NotifyParameterChanged();
+    }
+
+    /// <summary>Диалог выбора шаблона из каталога Velum (для поля template_id).</summary>
+    public void PickTemplateId(Window owner)
+    {
+      IList<TemplateCatalogEntry> catalog = GetOrLoadCatalog();
+      if (catalog == null || catalog.Count == 0)
+      {
+        ValidationError = "Каталог шаблонов Velum пуст или недоступен. Укажите path каталога в настройках проекта.";
+        return;
+      }
+
+      var items = new List<RecipeStepCatalogPickItem>();
+      foreach (TemplateCatalogEntry entry in catalog)
+      {
+        if (entry == null || string.IsNullOrWhiteSpace(entry.TemplateId))
+          continue;
+        string docType = string.IsNullOrWhiteSpace(entry.DocumentType)
+            ? string.Empty
+            : " [" + entry.DocumentType + "]";
+        items.Add(new RecipeStepCatalogPickItem
+        {
+          Value = entry.TemplateId,
+          Description = entry.DisplayName + docType +
+              (string.IsNullOrWhiteSpace(entry.Description)
+                  ? string.Empty
+                  : " — " + entry.Description)
+        });
+      }
+
+      if (items.Count == 0)
+      {
+        ValidationError = "Каталог шаблонов пуст.";
+        return;
+      }
+
+      var dialog = new RecipeStepValueSelectionDialog(
+          "Шаблон документа",
+          "Выберите шаблон. После выбора параметры param.* заполнятся значениями по умолчанию из каталога.",
+          items,
+          string.Empty)
+      {
+        Owner = owner
+      };
+      if (dialog.ShowDialog() != true || string.IsNullOrWhiteSpace(dialog.SelectedValue))
+        return;
+
+      OnTemplateSelected(dialog.SelectedValue);
+    }
+
+    /// <summary>Валидация значения param.* типа number — записывает ошибку в ValidationError строки.</summary>
+    public void ValidateNumberParam(SchemaParamRow row)
+    {
+      if (row == null || !row.IsTemplateParamField || string.IsNullOrEmpty(row.TemplateParamType))
+        return;
+      if (!string.Equals(row.TemplateParamType, "number", StringComparison.OrdinalIgnoreCase))
+        return;
+      if (string.IsNullOrWhiteSpace(row.Value))
+      {
+        row.ValidationError = string.Empty;
+        return;
+      }
+      double value;
+      if (double.TryParse(row.Value, System.Globalization.NumberStyles.Float,
+              System.Globalization.CultureInfo.InvariantCulture, out value))
+      {
+        row.ValidationError = string.Empty;
+      }
+      else
+      {
+        row.ValidationError = "Ожидается число (тип: number).";
+      }
+      OnPropertyChanged(nameof(ValidationError));
+    }
+
+    private IList<TemplateCatalogEntry> GetOrLoadCatalog()
+    {
+      if (_templateCatalog != null)
+        return _templateCatalog;
+      _templateCatalog = TemplateCatalogLoader.Load();
+      return _templateCatalog;
+    }
+
+    private void UpdateParamRows(TemplateCatalogEntry selectedTemplate)
+    {
+      // Сохраняем текущие значения param.*, чтобы не терять правки пользователя
+      var currentValues = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+      foreach (SchemaParamRow row in Parameters)
+      {
+        if (row != null && row.IsTemplateParamField && !string.IsNullOrWhiteSpace(row.Key))
+          currentValues[row.Key] = row.Value ?? string.Empty;
+      }
+
+      // Удаляем все param.* строки — набор параметров зависит от шаблона
+      var toRemove = new List<SchemaParamRow>();
+      foreach (SchemaParamRow row in Parameters)
+      {
+        if (row != null && row.IsTemplateParamField)
+          toRemove.Add(row);
+      }
+      foreach (SchemaParamRow row in toRemove)
+      {
+        row.PropertyChanged -= OnParameterRowChanged;
+        Parameters.Remove(row);
+      }
+
+      // Добавляем заново: приоритет — сохранённое значение пользователя, иначе дефолт каталога
+      foreach (TemplateCatalogParameter param in selectedTemplate.Parameters)
+      {
+        if (param == null || string.IsNullOrWhiteSpace(param.Name))
+          continue;
+        string key = TemplateParamArgPrefix + param.Name;
+        string saved;
+        if (currentValues.TryGetValue(key, out saved) && !string.IsNullOrWhiteSpace(saved))
+        {
+          AddOrUpdateParamRow(param, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+          {
+            [key] = saved
+          });
+        }
+        else
+        {
+          AddOrUpdateParamRow(param, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
+        }
+      }
+    }
+
     private void ApplyCatalogFilter()
     {
       CatalogItems.Clear();
@@ -344,6 +511,10 @@ namespace AIStudio.ViewModels.SymbiontEnv
       {
         if (arg == null || string.IsNullOrWhiteSpace(arg.Key))
           continue;
+        // param.* строки создаются динамически из каталога шаблонов по template_id,
+        // статические записи в argsSchema — только образец формата ключа
+        if (string.Equals(arg.EditorHint, AdapterSchemaEditorHints.TemplateParam, StringComparison.OrdinalIgnoreCase))
+          continue;
         string value = string.Empty;
         if (existing.TryGetValue(arg.Key, out string existingValue))
           value = existingValue ?? string.Empty;
@@ -358,18 +529,140 @@ namespace AIStudio.ViewModels.SymbiontEnv
           Type = arg.Type ?? string.Empty,
           EditorHint = arg.EditorHint ?? string.Empty,
           Required = arg.Required,
+          TemplateCatalog = string.Equals(arg.EditorHint, AdapterSchemaEditorHints.TemplateId, StringComparison.OrdinalIgnoreCase)
+              ? GetOrLoadCatalog()
+              : null,
           AllowedValueOptions = BuildAllowedValueOptions(arg.Values),
           Value = value
         };
         row.PropertyChanged += OnParameterRowChanged;
         Parameters.Add(row);
       }
+
+      // Восстанавливаем param.* для выбранного шаблона (значения из args приоритетнее дефолтов каталога)
+      RestoreTemplateParams(handlerId, existing);
+    }
+
+    /// <summary>
+    /// Для handler'а с полем editorHint=template_id: если в args есть template_id и шаблон
+    /// найден в каталоге Velum — добавляем param.&lt;имя&gt; строки (значения из args, иначе дефолты).
+    /// </summary>
+    private void RestoreTemplateParams(string handlerId, IDictionary<string, string> existing)
+    {
+      AdapterSchemaHandler handler = _schema.Handlers?.FirstOrDefault(
+          h => string.Equals(h?.Id, handlerId, StringComparison.OrdinalIgnoreCase));
+      if (handler?.ArgsSchema == null)
+        return;
+
+      string templateIdKey = null;
+      foreach (AdapterSchemaHandlerArg arg in handler.ArgsSchema)
+      {
+        if (arg != null && string.Equals(
+                arg.EditorHint, AdapterSchemaEditorHints.TemplateId, StringComparison.OrdinalIgnoreCase))
+        {
+          templateIdKey = arg.Key;
+          break;
+        }
+      }
+      if (templateIdKey == null)
+        return;
+
+      string templateId;
+      if (!existing.TryGetValue(templateIdKey, out templateId) || string.IsNullOrWhiteSpace(templateId))
+        return;
+
+      TemplateCatalogEntry entry = TemplateCatalogLoader.FindById(GetOrLoadCatalog(), templateId);
+      if (entry == null)
+        return;
+
+      foreach (TemplateCatalogParameter param in entry.Parameters)
+        AddOrUpdateParamRow(param, existing);
+    }
+
+    /// <summary>Добавляет или обновляет одну param.&lt;имя&gt; строку; значение из args приоритетнее дефолта.</summary>
+    private void AddOrUpdateParamRow(TemplateCatalogParameter param, IDictionary<string, string> existing)
+    {
+      if (param == null || string.IsNullOrWhiteSpace(param.Name))
+        return;
+      string key = TemplateParamArgPrefix + param.Name;
+      string value;
+      if (!existing.TryGetValue(key, out value) || value == null)
+        value = param.DefaultValue ?? string.Empty;
+
+      SchemaParamRow row = new SchemaParamRow
+      {
+        Key = key,
+        Label = param.Name,
+        Type = param.Type,
+        EditorHint = AdapterSchemaEditorHints.TemplateParam,
+        TemplateParamName = param.Name,
+        TemplateParamType = param.Type,
+        Value = value
+      };
+      row.PropertyChanged += OnParameterRowChanged;
+      Parameters.Add(row);
     }
 
     private void OnParameterRowChanged(object sender, PropertyChangedEventArgs e)
     {
-      if (e.PropertyName == nameof(SchemaParamRow.Value) || e.PropertyName == nameof(SchemaParamRow.BoolValue))
-        NotifyParameterChanged();
+      if (e.PropertyName != nameof(SchemaParamRow.Value) && e.PropertyName != nameof(SchemaParamRow.BoolValue))
+        return;
+
+      // Ручная правка template_id — синхронизируем набор param.* с каталогом
+      var row = sender as SchemaParamRow;
+      if (row != null && row.IsTemplateIdField && !_suppressSideEffects)
+      {
+        _suppressSideEffects = true;
+        try
+        {
+          SyncParamRowsWithSelectedTemplate();
+        }
+        finally
+        {
+          _suppressSideEffects = false;
+        }
+      }
+
+      NotifyParameterChanged();
+    }
+
+    /// <summary>
+    /// Синхронизирует param.* строки с шаблоном, указанным в поле template_id:
+    /// неизвестный id — param.* очищаются, значения существующих полей сохраняются.
+    /// </summary>
+    private void SyncParamRowsWithSelectedTemplate()
+    {
+      string templateId = null;
+      foreach (SchemaParamRow r in Parameters)
+      {
+        if (r != null && r.IsTemplateIdField)
+        {
+          templateId = r.Value;
+          break;
+        }
+      }
+
+      TemplateCatalogEntry entry = string.IsNullOrWhiteSpace(templateId)
+          ? null
+          : TemplateCatalogLoader.FindById(GetOrLoadCatalog(), templateId);
+
+      var toRemove = new List<SchemaParamRow>();
+      foreach (SchemaParamRow r in Parameters)
+      {
+        if (r != null && r.IsTemplateParamField)
+          toRemove.Add(r);
+      }
+      foreach (SchemaParamRow r in toRemove)
+      {
+        r.PropertyChanged -= OnParameterRowChanged;
+        Parameters.Remove(r);
+      }
+
+      if (entry == null)
+        return;
+
+      foreach (TemplateCatalogParameter param in entry.Parameters)
+        AddOrUpdateParamRow(param, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
     }
 
     private static IList<KeyValuePair<string, string>> BuildAllowedValueOptions(

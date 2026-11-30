@@ -299,6 +299,32 @@
       "label": "Показать проблемы реестра",
       "description": "Модальный список проблем целостности реестра изделий (битые ссылки / нет чертежей)",
       "argsSchema": []
+    },
+    {
+      "id": "copy_template",
+      "label": "Создать из шаблона",
+      "description": "Создание нового документа SolidWorks из каталога шаблонов Velum (document-templates.json); вставляет деталь в сборку через AddComponent5→MakeVirtual2",
+      "argsSchema": [
+        {
+          "key": "template_id",
+          "label": "Шаблон",
+          "type": "string",
+          "required": true,
+          "editorHint": "template_id"
+        },
+        {
+          "key": "param.thickness",
+          "label": "Толщина",
+          "type": "number",
+          "editorHint": "template_param"
+        },
+        {
+          "key": "param.material",
+          "label": "Материал",
+          "type": "text",
+          "editorHint": "template_param"
+        }
+      ]
     }
   ]
 }
