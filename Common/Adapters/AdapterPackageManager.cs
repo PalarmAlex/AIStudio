@@ -54,9 +54,10 @@ namespace AIStudio.Common.Adapters
         manifest.Version = manifest.Version.Trim();
       if (string.IsNullOrWhiteSpace(manifest.ContractVersion))
         manifest.ContractVersion = AdapterManifest.SupportedContractVersion;
-      else if (!string.Equals(manifest.ContractVersion, AdapterManifest.SupportedContractVersion, StringComparison.Ordinal))
+      else if (!AdapterManifest.IsSupportedContractVersion(manifest.ContractVersion))
       {
-        errorMessage = "Поддерживается только contractVersion «" + AdapterManifest.SupportedContractVersion + "».";
+        errorMessage = "Поддерживается contractVersion от «" + AdapterManifest.SupportedContractVersionMin +
+            "» до «" + AdapterManifest.SupportedContractVersion + "».";
         return false;
       }
       if (string.IsNullOrWhiteSpace(manifest.BootDataRelativePath))
