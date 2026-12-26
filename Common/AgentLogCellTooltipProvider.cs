@@ -338,6 +338,10 @@ namespace AIStudio.Common
       public int MoodId { get; set; }
       /// <summary>Свойство <see cref="Automatizm.Usefulness"/> из справочника автоматизмов; null если автоматизм не найден.</summary>
       public int? Usefulness { get; set; }
+      /// <summary>Параметры образа действий (CadOps-рецепт: sessionId, token_sequence, fingerprint).</summary>
+      public Dictionary<string, string> Params { get; set; }
+      /// <summary>ID узла CadOp-фразы — привязка к CAD-каналу (на стадии 3 при живом сдвиге/эхо).</summary>
+      public int CadPhraseId { get; set; }
     }
 
     public AutomatizmActionsImageData TryGetAutomatizmActionsImageData(string displayAutomatizmID)
@@ -359,7 +363,9 @@ namespace AIStudio.Common
               PhraseIdList = actionsImage.PhraseIdList?.ToList() ?? new List<int>(),
               ToneId = actionsImage.ToneId,
               MoodId = actionsImage.MoodId,
-              Usefulness = atmz.Usefulness
+              Usefulness = atmz.Usefulness,
+              Params = actionsImage.Params,
+              CadPhraseId = actionsImage.CadPhraseId
             };
           }
           return new AutomatizmActionsImageData
@@ -403,7 +409,9 @@ namespace AIStudio.Common
           PhraseIdList = img.PhraseIdList,
           ToneId = img.ToneId,
           MoodId = img.MoodId,
-          Usefulness = usefulnessAtSnapshot
+          Usefulness = usefulnessAtSnapshot,
+          Params = img.Params,
+          CadPhraseId = img.CadPhraseId
         };
       }
       return FormatAutomatizmActionsImageTooltip(forFormat);
@@ -448,6 +456,31 @@ namespace AIStudio.Common
       sb.AppendLine(string.IsNullOrEmpty(toneText) ? "Тон: —" : $"Тон: {toneText}");
       string moodText = ActionsImagesSystem.GetMoodText(actionsImage.MoodId);
       sb.AppendLine(string.IsNullOrEmpty(moodText) ? "Настроение: —" : $"Настроение: {moodText}");
+
+      // CadOps-рецепт: Params (sessionId, token_sequence, fingerprint) — носитель знания для
+      // образов с пустыми ActIdList/PhraseIdList (ТЗ CadOps §3.7). Если Params пуст — это
+      // обычный образ действий/фраз; если есть sessionId — это CadOps-рецепт.
+      if (actionsImage.Params != null && actionsImage.Params.Count > 0)
+      {
+        var parts = new List<string>();
+        if (actionsImage.Params.TryGetValue("sessionId", out var sessionId))
+          parts.Add("сес.:" + sessionId);
+        if (actionsImage.Params.TryGetValue("token_sequence", out var tokens) && !string.IsNullOrEmpty(tokens))
+          parts.Add("токены:" + tokens);
+        if (actionsImage.Params.TryGetValue("fingerprint", out var fp) && !string.IsNullOrEmpty(fp))
+          parts.Add("fingerprint:" + fp);
+        if (actionsImage.Params.TryGetValue("seq_from", out var seqFrom) && actionsImage.Params.TryGetValue("seq_to", out var seqTo))
+          parts.Add("слайс:" + seqFrom + ".." + seqTo);
+        if (parts.Count > 0)
+          sb.AppendLine("CadOps-рецепт: " + string.Join(", ", parts));
+      }
+
+      // CadPhraseId: узел CadOpPhrases, если автоматизм привязан к CAD-каналу напрямую
+      // (на стадии 3 при живом сдвиге/эхо). На стадии 2 обычно 0 — автоматизм активирован
+      // вербально, мотор пришёл через путь B-CAD.
+      if (actionsImage.CadPhraseId > 0)
+        sb.AppendLine($"CadPhraseId: {actionsImage.CadPhraseId}");
+
       if (actionsImage.Usefulness.HasValue)
         sb.AppendLine($"Полезность: {actionsImage.Usefulness.Value}");
       return sb.ToString().TrimEnd();
