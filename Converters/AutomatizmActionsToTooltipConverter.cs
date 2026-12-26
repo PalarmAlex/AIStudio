@@ -65,6 +65,10 @@ namespace AIStudio.Converters
         sb.AppendLine(string.IsNullOrEmpty(toneText) ? "Тон: —" : $"Тон: {toneText}");
         string moodText = ActionsImagesSystem.IsInitialized ? ActionsImagesSystem.GetMoodText(actionsImage.MoodId) : actionsImage.MoodId.ToString();
         sb.AppendLine(string.IsNullOrEmpty(moodText) ? "Настроение: —" : $"Настроение: {moodText}");
+        if (actionsImage.CadPhraseId > 0)
+          sb.AppendLine($"CAD-операция: \"{actionsImage.CadText}\" (ID: {actionsImage.CadPhraseId})");
+        else
+          sb.AppendLine("CAD-операция: нет");
         if (actionsImage.Usefulness.HasValue)
           sb.AppendLine($"Полезность: {actionsImage.Usefulness.Value}");
         return sb.ToString();

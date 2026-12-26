@@ -579,7 +579,11 @@ namespace AIStudio.Common
           ToneMoodText = toneMoodText,
           VerbalText = verbalText,
           SimbolID = treeNode.SimbolID,
-          VisualID = treeNode.VisualID
+          VisualID = treeNode.VisualID,
+          CadPhraseId = treeNode.CadPhraseId,
+          CadText = treeNode.CadPhraseId > 0
+            ? _verbalSensor.GetPhraseFromPhraseId(treeNode.CadPhraseId)
+            : string.Empty
         };
         return TreeNodeConditionsToTooltipConverter.FormatConditionsTooltip(item);
       }

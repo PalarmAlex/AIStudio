@@ -612,6 +612,18 @@ namespace AIStudio.ViewModels
               Logger.Error($"Ошибка получения фразы образа действия: {ex.Message}");
             }
           }
+          string cadText = string.Empty;
+          if (treeNode?.CadPhraseId > 0)
+          {
+            try
+            {
+              cadText = _sensorySystem.CadOpsChannel?.GetPhraseFromPhraseId(treeNode.CadPhraseId) ?? string.Empty;
+            }
+            catch (Exception ex)
+            {
+              Logger.Error($"Ошибка получения CAD-фразы: {ex.Message}");
+            }
+          }
 
           // Цепочка запускается по NextID в записи автоматизма; отображаем именно его
           int chainId = automatizm.NextID;
@@ -657,6 +669,7 @@ namespace AIStudio.ViewModels
             VerbID = treeNode?.VerbID ?? 0,
             CommandID = treeNode?.CommandID ?? 0,
             VisualID = treeNode?.VisualID ?? 0,
+            CadPhraseId = treeNode?.CadPhraseId ?? 0,
 
             // Текстовые описания для tooltip
             BaseConditionText = GetBaseConditionText(treeNode?.BaseID ?? 0),
@@ -665,6 +678,7 @@ namespace AIStudio.ViewModels
             CommandText = GetCommandText(treeNode?.CommandID ?? 0),
             ToneMoodText = toneMoodText,
             VerbalText = verbalText,
+            CadText = cadText,
             AutomatizmPhraseText = automatizmPhraseText,
             ActionsImageDisplay = actionsImage != null ? new ActionsImageDisplay
             {
@@ -672,7 +686,11 @@ namespace AIStudio.ViewModels
               PhraseIdList = actionsImage.PhraseIdList ?? new List<int>(),
               ToneId = actionsImage.ToneId,
               MoodId = actionsImage.MoodId,
-              Usefulness = automatizm.Usefulness
+              Usefulness = automatizm.Usefulness,
+              CadPhraseId = actionsImage.CadPhraseId,
+              CadText = actionsImage.CadPhraseId > 0
+                ? _sensorySystem.CadOpsChannel?.GetPhraseFromPhraseId(actionsImage.CadPhraseId) ?? string.Empty
+                : string.Empty
             } : null
           };
           _allAutomatizms.Add(displayItem);
@@ -1293,6 +1311,8 @@ namespace AIStudio.ViewModels
       public int CommandID { get; set; }
       /// <summary>Код зрительного канала узла дерева (<see cref="AgentVisualColor"/>).</summary>
       public int VisualID { get; set; }
+      /// <summary>ID узла CadOp-фразы (CadOpPhrases) узла дерева.</summary>
+      public int CadPhraseId { get; set; }
 
       // Текстовые описания для tooltip
       public string BaseConditionText { get; set; }
@@ -1304,6 +1324,8 @@ namespace AIStudio.ViewModels
       public string VerbalText { get; set; }
       /// <summary>Текст фраз образа действия автоматизма (для фильтра «Фраза автоматизма»).</summary>
       public string AutomatizmPhraseText { get; set; }
+      /// <summary>Текст CAD-фразы узла дерева (для tooltip).</summary>
+      public string CadText { get; set; }
 
       // Информация о цепочке (если есть)
       public string ChainInfo { get; set; }
@@ -1321,6 +1343,10 @@ namespace AIStudio.ViewModels
       public int MoodId { get; set; }
       /// <summary>Полезность автоматизма (справочник); для подсказок в логах и списке.</summary>
       public int? Usefulness { get; set; }
+      /// <summary>ID узла CadOp-фразы (CAD-канал) образа действия.</summary>
+      public int CadPhraseId { get; set; }
+      /// <summary>Текст CAD-фразы образа действия.</summary>
+      public string CadText { get; set; }
     }
 
     public class DescriptionWithLink

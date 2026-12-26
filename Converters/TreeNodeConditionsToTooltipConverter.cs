@@ -32,6 +32,10 @@ namespace AIStudio.Converters
         sb.AppendLine($"Первый символ: ID {automatizm.SimbolID}");
       else
         sb.AppendLine("Первый символ: Нет");
+      if (automatizm.CadPhraseId > 0)
+        sb.AppendLine($"CAD-операция: \"{automatizm.CadText}\" (ID: {automatizm.CadPhraseId})");
+      else
+        sb.AppendLine("CAD-операция: нет");
       int visualCode = AgentVisualColor.IsValidCode(automatizm.VisualID)
           ? automatizm.VisualID
           : AgentVisualColor.White;
